@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -38,8 +39,52 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'tasks'
+    'tasks',
+    'api',
+    'rest_framework_simplejwt',
 ]
+
+from datetime import timedelta
+
+# REST Framework settings
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',  # This is correct place
+        'rest_framework.authentication.SessionAuthentication',  # For browsable API
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',  # Require login by default
+    )
+}
+
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),  # How long user can access the token
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),     # how long user can refresh the token
+    'ROTATE_REFRESH_TOKENS': False,                 #get new refresh token every time?
+    'BLACKLIST_AFTER_ROTATION': False,              #kill old token after rotation?
+    'AUTH_HEADER_TYPES': ('Bearer',),               #header format (bearer token) - like label
+                                                    #here is the pass token
+}
+'''
+1. User login → Gets access token (valid 60 min) + refresh token (valid 1 day)
+
+2. User works for 50 minutes → Still fine
+
+3. User works for 65 minutes → Access token EXPIRED ❌
+   Can't make API requests anymore
+
+4. User clicks "Keep me logged in":
+   Uses refresh token → Gets new access token (valid another 60 min) ✅
+   
+5. Works for another 65 minutes → Access token expires AGAIN ❌
+
+6. User clicks "Keep me logged in" again:
+   Uses refresh token → Gets new access token ✅
+
+7. 1 day passes → Refresh token EXPIRED ❌
+   Must login again with username/password
+   '''
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
